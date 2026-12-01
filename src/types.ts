@@ -3,6 +3,7 @@ export type AppScreen =
   | 'GUIDE'
   | 'MENU'
   | 'AR_SCAN'
+  | 'ZAPPAR_SCAN'
   | 'EXPLORER_3D'
   | 'QUIZ'
   | 'SETTINGS';

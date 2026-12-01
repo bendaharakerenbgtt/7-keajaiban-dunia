@@ -4,6 +4,7 @@ import { MarkersModal } from '../components/MarkersModal';
 
 interface MainMenuScreenProps {
   onStartScan: () => void;
+  onStartZapparScan: () => void;
   onStartExplorer3D: () => void;
   onStartQuiz: () => void;
   onOpenGuide: () => void;
@@ -12,6 +13,7 @@ interface MainMenuScreenProps {
 
 export function MainMenuScreen({
   onStartScan,
+  onStartZapparScan,
   onStartExplorer3D,
   onStartQuiz,
   onOpenGuide,
@@ -195,7 +197,15 @@ export function MainMenuScreen({
           </p>
 
           <button type="button" className="wl-btn-primary" onClick={onStartScan}>
-            Mulai Scan AR (Kamera)
+            Mulai Scan AR (MindAR)
+          </button>
+
+          <button
+            type="button"
+            className="wl-btn-secondary"
+            onClick={onStartZapparScan}
+          >
+            Scan AR — Zappar (Beta)
           </button>
 
           <button

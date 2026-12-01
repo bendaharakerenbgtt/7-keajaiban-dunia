@@ -7,6 +7,7 @@ import { MainMenuScreen } from './screens/MainMenuScreen';
 import { QuizScreen } from './screens/QuizScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { SplashScreen } from './screens/SplashScreen';
+import { ZapparARScreen } from './screens/ZapparARScreen';
 import { audioManager } from './services/audioManager';
 import { DEFAULT_SETTINGS, type AppScreen, type AppSettings } from './types';
 
@@ -119,6 +120,17 @@ export function App() {
     );
   }
 
+  if (currentScreen === 'ZAPPAR_SCAN') {
+    return (
+      <ZapparARScreen
+        settings={settings}
+        onVoicePlayingChanged={setIsVoicePlaying}
+        onOpenExplorer3D={() => setCurrentScreen('EXPLORER_3D')}
+        onBackToMenu={() => setCurrentScreen('MENU')}
+      />
+    );
+  }
+
   if (currentScreen === 'EXPLORER_3D') {
     return (
       <Explorer3DScreen
@@ -144,6 +156,7 @@ export function App() {
         {currentScreen === 'MENU' && (
           <MainMenuScreen
             onStartScan={() => setCurrentScreen('AR_SCAN')}
+            onStartZapparScan={() => setCurrentScreen('ZAPPAR_SCAN')}
             onStartExplorer3D={() => setCurrentScreen('EXPLORER_3D')}
             onStartQuiz={() => setCurrentScreen('QUIZ')}
             onOpenGuide={() => setCurrentScreen('GUIDE')}
