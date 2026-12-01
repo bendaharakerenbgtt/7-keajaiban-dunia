@@ -199,7 +199,7 @@ export function ZapparARScreen({
                   box.getCenter(center);
 
                   const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-                  const scale = 1.6 / maxDim;
+                  const scale = 2.45 / maxDim;
                   root.scale.setScalar(scale);
                   root.position.set(
                     -center.x * scale,
