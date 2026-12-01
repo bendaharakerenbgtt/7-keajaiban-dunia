@@ -88,6 +88,18 @@ export function ARScanScreen({
     const loadingSet = new Set<number>();
     const spinners: THREE.Group[] = [];
 
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      if (disposed) return;
+      const reason =
+        event.reason instanceof Error
+          ? event.reason.message
+          : String(event.reason || 'Gagal memuat mesin WebAR');
+      setArError(
+        `Kamera WebAR gagal dimulai (${reason}). Coba muat ulang atau gunakan Mode Jelajah 3D.`
+      );
+    };
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+
     const startAR = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setArError(
@@ -207,6 +219,13 @@ export function ARScanScreen({
 
         setArReady(true);
 
+        // Ensure video playback starts cleanly on mobile browsers
+        container.querySelectorAll('video').forEach((video) => {
+          if (video.paused) {
+            void video.play().catch(() => {});
+          }
+        });
+
         const clock = new THREE.Clock();
         renderer.setAnimationLoop(() => {
           const dt = clock.getDelta();
@@ -231,6 +250,7 @@ export function ARScanScreen({
 
     return () => {
       disposed = true;
+      window.removeEventListener('unhandledrejection', onUnhandledRejection);
       audioManager.stopVoice();
       onVoicePlayingChanged(false);
 
@@ -290,16 +310,7 @@ export function ARScanScreen({
   return (
     <div className="wl-full-viewport">
       {/* MindAR Camera + WebGL Container */}
-      <div
-        ref={arContainerRef}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          overflow: 'hidden'
-        }}
-      />
+      <div ref={arContainerRef} className="wl-ar-stage" />
 
       {/* Top HUD */}
       <div

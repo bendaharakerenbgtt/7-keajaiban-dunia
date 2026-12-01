@@ -489,6 +489,26 @@ dialog.wl-dialog::backdrop {
   display: none !important;
 }
 
+.wl-ar-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 1;
+}
+
+.wl-ar-stage video {
+  z-index: 0 !important;
+  object-fit: cover;
+}
+
+.wl-ar-stage canvas {
+  z-index: 1 !important;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wl-mascot-wrap.is-breathing,
   .wl-mascot-wrap.is-talking,
