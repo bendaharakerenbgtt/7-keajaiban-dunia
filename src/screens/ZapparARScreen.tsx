@@ -31,7 +31,11 @@ export function ZapparARScreen({
   const autoNarrateRef = useRef(settings.autoNarrate);
   const sfxEnabledRef = useRef(settings.sfxEnabled);
   const ttsSpeedRef = useRef(settings.ttsSpeed);
+  const trackersRef = useRef<Map<string, ZapparThree.ImageTracker>>(new Map());
 
+  const [selectedTargetId, setSelectedTargetId] = useState<string>(
+    WONDER_ITEMS[2].id // Default: Candi Borobudur
+  );
   const [arReady, setArReady] = useState(false);
   const [arError, setArError] = useState<string | null>(null);
   const [detectedWonder, setDetectedWonder] = useState<WonderItem | null>(null);
@@ -49,6 +53,13 @@ export function ZapparARScreen({
     sfxEnabledRef.current = settings.sfxEnabled;
     ttsSpeedRef.current = settings.ttsSpeed;
   }, [settings]);
+
+  // Enable only the selected ImageTracker so WASM tracks at full speed
+  useEffect(() => {
+    trackersRef.current.forEach((tracker, id) => {
+      tracker.enabled = id === selectedTargetId;
+    });
+  }, [selectedTargetId]);
 
   const playClip = useCallback(
     (assetPath: string, text: string, qIndex: number) => {
@@ -132,11 +143,15 @@ export function ZapparARScreen({
         dirLight.position.set(2, 4, 5);
         scene.add(dirLight);
 
-        const manager = new ZapparThree.LoadingManager();
+        // Use standard THREE.LoadingManager so Zappar doesn't inject a blocking full-screen DOM loader
+        const manager = new THREE.LoadingManager();
         const trackerLoader = new ZapparThree.ImageTrackerLoader(manager);
 
         for (const wonder of WONDER_ITEMS) {
           const tracker = trackerLoader.load(getZptPath(wonder.markerAssetPath));
+          tracker.enabled = wonder.id === selectedTargetId;
+          trackersRef.current.set(wonder.id, tracker);
+
           const anchorGroup = new ZapparThree.ImageAnchorGroup(
             zapparCamera,
             tracker
@@ -145,10 +160,12 @@ export function ZapparARScreen({
 
           const uprightGroup = new THREE.Group();
           uprightGroup.rotation.x = Math.PI / 2;
+          uprightGroup.visible = false;
           anchorGroup.add(uprightGroup);
 
           tracker.onVisible.bind(() => {
             if (disposed) return;
+            uprightGroup.visible = true;
             setDetectedWonder(wonder);
             setSelectedQuestionIndex(-1);
             setActiveText(wonder.description);
@@ -204,6 +221,11 @@ export function ZapparARScreen({
               );
             }
           });
+
+          tracker.onNotVisible.bind(() => {
+            if (disposed) return;
+            uprightGroup.visible = false;
+          });
         }
 
         zapparCamera.start();
@@ -232,7 +254,7 @@ export function ZapparARScreen({
             ? err.message
             : 'Gagal memulai Zappar WebAR.';
         setArError(
-          `Zappar WebAR tidak dapat dimulai (${msg}). Catatan: untuk domain publik selain localhost, domain harus terdaftar di ZapWorks.`
+          `Zappar WebAR tidak dapat dimulai (${msg}).`
         );
       }
     };
@@ -245,6 +267,14 @@ export function ZapparARScreen({
     return () => {
       disposed = true;
       cleanupResize?.();
+      trackersRef.current.forEach((t) => {
+        try {
+          t.destroy();
+        } catch {
+          // Ignore
+        }
+      });
+      trackersRef.current.clear();
       audioManager.stopVoice();
       onVoicePlayingChanged(false);
 
@@ -294,7 +324,7 @@ export function ZapparARScreen({
         ? `Memuat ${detectedWonder?.name ?? ''}...`
         : detectedWonder
           ? `${detectedWonder.name} (Zappar)`
-          : 'Arahkan kamera ke marker (Zappar)';
+          : 'Pilih target & arahkan ke marker';
 
   const statusDotColor = arError
     ? 'var(--wl-error-light)'
@@ -316,7 +346,7 @@ export function ZapparARScreen({
         }}
       />
 
-      {/* Top HUD */}
+      {/* Top HUD + Target Selector */}
       <div
         style={{
           position: 'absolute',
@@ -326,72 +356,123 @@ export function ZapparARScreen({
           zIndex: 12,
           padding: 'max(14px, env(safe-area-inset-top)) 14px 8px',
           display: 'flex',
-          alignItems: 'center',
-          gap: 10
+          flexDirection: 'column',
+          gap: 8,
+          pointerEvents: 'none'
         }}
       >
-        <button
-          type="button"
-          className="wl-icon-circle"
-          onClick={handleBack}
-          aria-label="Kembali ke menu"
-        >
-          ←
-        </button>
-
         <div
           style={{
-            flex: 1,
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
-            padding: '9px 14px',
-            borderRadius: 21,
-            background: 'rgba(39, 11, 0, 0.80)',
-            border: `1px solid ${
-              arError
-                ? 'rgba(255, 180, 171, 0.75)'
-                : detectedWonder
-                  ? 'rgba(107, 191, 59, 0.75)'
-                  : 'rgba(255, 255, 255, 0.25)'
-            }`,
-            backdropFilter: 'blur(6px)',
-            minWidth: 0
+            gap: 10,
+            pointerEvents: 'auto'
           }}
         >
-          <span
+          <button
+            type="button"
+            className="wl-icon-circle"
+            onClick={handleBack}
+            aria-label="Kembali ke menu"
+          >
+            ←
+          </button>
+
+          <div
             style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: statusDotColor,
-              flexShrink: 0
-            }}
-          />
-          <span
-            style={{
-              fontSize: '0.84rem',
-              fontWeight: 600,
-              color: '#ffffff',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis'
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '9px 14px',
+              borderRadius: 21,
+              background: 'rgba(39, 11, 0, 0.80)',
+              border: `1px solid ${
+                arError
+                  ? 'rgba(255, 180, 171, 0.75)'
+                  : detectedWonder
+                    ? 'rgba(107, 191, 59, 0.75)'
+                    : 'rgba(255, 255, 255, 0.25)'
+              }`,
+              backdropFilter: 'blur(6px)',
+              minWidth: 0
             }}
           >
-            {statusText}
-          </span>
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: statusDotColor,
+                flexShrink: 0
+              }}
+            />
+            <span
+              style={{
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                color: '#ffffff',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}
+            >
+              {statusText}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="wl-icon-circle"
+            onClick={() => setShowMarkers(true)}
+            aria-label="Lihat marker buku"
+            title="Lihat Marker"
+            style={{ fontSize: '0.95rem' }}
+          >
+            🖼
+          </button>
         </div>
 
-        <button
-          type="button"
-          className="wl-icon-circle"
-          onClick={() => setShowMarkers(true)}
-          aria-label="Lihat marker buku"
-          title="Lihat Marker"
-          style={{ fontSize: '0.95rem' }}
+        {/* Single-target selector pills for fast Zappar tracking */}
+        <div
+          style={{
+            display: 'flex',
+            gap: 6,
+            overflowX: 'auto',
+            paddingBottom: 2,
+            pointerEvents: 'auto',
+            scrollbarWidth: 'none'
+          }}
         >
-          🖼
-        </button>
+          {WONDER_ITEMS.map((item) => {
+            const active = item.id === selectedTargetId;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedTargetId(item.id)}
+                style={{
+                  flexShrink: 0,
+                  padding: '6px 12px',
+                  borderRadius: 999,
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  background: active
+                    ? 'linear-gradient(180deg, var(--wl-caramel-light), var(--wl-caramel-gold))'
+                    : 'rgba(39, 11, 0, 0.78)',
+                  color: active
+                    ? 'var(--wl-surface-deep)'
+                    : 'var(--wl-parchment-cream)',
+                  border: `1.5px solid ${
+                    active ? 'var(--wl-gold-highlight)' : 'rgba(200, 147, 63, 0.4)'
+                  }`
+                }}
+              >
+                {item.name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Concentric AR Targeting Reticle */}

@@ -115,9 +115,9 @@ export function ARScanScreen({
           uiLoading: 'no',
           uiScanning: 'no',
           uiError: 'no',
-          filterMinCF: 0.0001,
-          filterBeta: 0.001,
-          missTolerance: 10
+          filterMinCF: 0.0005,
+          filterBeta: 0.01,
+          missTolerance: 8
         });
 
         const { renderer, scene, camera } = mindarThree;
