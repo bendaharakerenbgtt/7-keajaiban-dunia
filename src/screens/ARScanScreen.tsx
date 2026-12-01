@@ -86,7 +86,6 @@ export function ARScanScreen({
 
     const loadedGroups = new Map<number, THREE.Group>();
     const loadingSet = new Set<number>();
-    const spinners: THREE.Group[] = [];
 
     const onUnhandledRejection = (event: PromiseRejectionEvent) => {
       if (disposed) return;
@@ -116,8 +115,9 @@ export function ARScanScreen({
           uiLoading: 'no',
           uiScanning: 'no',
           uiError: 'no',
-          filterMinCF: 0.0005,
-          filterBeta: 0.01
+          filterMinCF: 0.0001,
+          filterBeta: 0.001,
+          missTolerance: 10
         });
 
         const { renderer, scene, camera } = mindarThree;
@@ -141,7 +141,6 @@ export function ARScanScreen({
 
           const spinGroup = new THREE.Group();
           uprightGroup.add(spinGroup);
-          spinners.push(spinGroup);
 
           anchor.onTargetFound = () => {
             if (disposed) return;
@@ -226,12 +225,7 @@ export function ARScanScreen({
           }
         });
 
-        const clock = new THREE.Clock();
         renderer.setAnimationLoop(() => {
-          const dt = clock.getDelta();
-          for (const s of spinners) {
-            s.rotation.y += dt * 0.45;
-          }
           renderer.render(scene, camera);
         });
       } catch (err) {
